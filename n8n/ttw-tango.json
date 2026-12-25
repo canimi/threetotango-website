@@ -1969,6 +1969,75 @@
           }
         }
       }
+    },
+    {
+      "name": "Early Token",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        120
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "options": {
+          "queryReplacement": "={{ [ String((Array.isArray($json.body?.token) ? $json.body.token[0] : $json.body?.token) ?? '').trim().slice(0, 201) ] }}"
+        },
+        "query": "select exists (select 1 from ttw.sessions where token_hash = encode(sha256(convert_to($1, 'UTF8')), 'hex') and expires_at > now()) as ok"
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "postgres": {
+          "id": "bb4tAARYgdlTYnyv",
+          "name": "Postgres account 2"
+        }
+      }
+    },
+    {
+      "name": "Early Token OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        340,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok === true }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Restore Upload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        120
+      ],
+      "parameters": {
+        "jsCode": "// The token is valid: hand the original upload (json + photo) on to Extract Photo.\nreturn [$('Start Webhook').first()];",
+        "language": "javaScript",
+        "mode": "runOnceForAllItems"
+      }
     }
   ],
   "connections": {
@@ -1987,7 +2056,7 @@
       "main": [
         [
           {
-            "node": "Extract Photo",
+            "node": "Early Token",
             "type": "main",
             "index": 0
           }
@@ -2933,6 +3002,53 @@
         [
           {
             "node": "Request Gallery Mod",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Early Token": {
+      "main": [
+        [
+          {
+            "node": "Early Token OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 server",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Early Token OK?": {
+      "main": [
+        [
+          {
+            "node": "Restore Upload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401 bad_token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Upload": {
+      "main": [
+        [
+          {
+            "node": "Extract Photo",
             "type": "main",
             "index": 0
           }

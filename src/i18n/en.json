@@ -286,7 +286,7 @@
     "noscript": "Please enable JavaScript to sign up. The form needs it to send your code.",
     "errors": {
       "invalid_email": "That email doesn't look right. Check for typos and try again.",
-      "rate_limited": "Too many codes requested for this email. Wait an hour, then try again.",
+      "rate_limited": "Too many code requests. Wait an hour, then try again. If it still does not work, try tomorrow.",
       "wrong_code": "That code isn't right. Check the email and try again.",
       "expired": "That code has expired. Tap \"Resend code\" for a fresh one.",
       "locked": "Too many wrong tries. Request a new code to continue.",

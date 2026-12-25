@@ -45,6 +45,20 @@ describe('nginx.conf', () => {
       );
     }
   });
+  it('rate limits and size-limits the email forms', () => {
+    expect(conf).toMatch(/limit_req_zone \$ttw_limit_key zone=ttwform:10m rate=10r\/m;/);
+    for (const loc of ['subscribe', 'verify', 'waitlist']) {
+      expect(conf).toMatch(
+        new RegExp(`location = \\/api\\/${loc} \\{[^}]*client_max_body_size 4k;[^}]*limit_req zone=ttwform burst=5 nodelay;[^}]*limit_req_status 429;`),
+      );
+    }
+  });
+  it('rate limits Tango Me uploads and parallel uploads per visitor', () => {
+    expect(conf).toMatch(/limit_req_zone \$ttw_limit_key zone=ttwtango:10m rate=4r\/m;/);
+    expect(conf).toMatch(
+      /location = \/api\/tango\/start \{[^}]*limit_req zone=ttwtango burst=3 nodelay;[^}]*limit_req_status 429;[^}]*limit_conn ttwupload 2;[^}]*limit_conn_status 429;/,
+    );
+  });
   it('validates ids and 404s the rest of /api/', () => {
     expect(conf).toContain('([A-Za-z0-9_-]{1,64})$');
     expect(conf).toMatch(/location \/api\/ \{\s*return 404;/);
